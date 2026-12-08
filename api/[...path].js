@@ -299,7 +299,7 @@ export default async function handler(req, res) {
 
     if (route === 'events' && method === 'POST') {
       const b = await body(req), title = clean(b.title, 180), eventDate = clean(b.eventDate, 10), eventTime = clean(b.eventTime, 5);
-      if (!title || !/^\\d{4}-\\d{2}-\\d{2}$/.test(eventDate)) return send(res, 400, { error: 'Informe o nome e uma data válida para o evento.' });
+      if (!title || !/^\d{4}-\d{2}-\d{2}$/.test(eventDate)) return send(res, 400, { error: 'Informe o nome e uma data válida para o evento.' });
       if (eventTime && !/^([01]\\d|2[0-3]):[0-5]\\d$/.test(eventTime)) return send(res, 400, { error: 'Informe um horário válido.' });
       const at = new Date(`${eventDate}T${eventTime || '00:00'}:00-03:00`).toISOString();
       const raw_data = { kind: 'calendar_event', title, eventDate, eventTime, location: clean(b.location, 220) };
@@ -314,7 +314,7 @@ export default async function handler(req, res) {
       if (oldError) throw oldError;
       if (!old || old.raw_data?.kind !== 'calendar_event') return send(res, 404, { error: 'Evento não encontrado.' });
       const b = await body(req), title = clean(b.title, 180), eventDate = clean(b.eventDate, 10), eventTime = clean(b.eventTime, 5);
-      if (!title || !/^\\d{4}-\\d{2}-\\d{2}$/.test(eventDate)) return send(res, 400, { error: 'Informe o nome e uma data válida para o evento.' });
+      if (!title || !/^\d{4}-\d{2}-\d{2}$/.test(eventDate)) return send(res, 400, { error: 'Informe o nome e uma data válida para o evento.' });
       if (eventTime && !/^([01]\\d|2[0-3]):[0-5]\\d$/.test(eventTime)) return send(res, 400, { error: 'Informe um horário válido.' });
       const at = new Date(`${eventDate}T${eventTime || '00:00'}:00-03:00`).toISOString();
       const raw_data = { ...(old.raw_data || {}), kind: 'calendar_event', title, eventDate, eventTime, location: clean(b.location, 220) };
