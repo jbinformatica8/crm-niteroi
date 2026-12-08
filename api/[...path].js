@@ -297,6 +297,42 @@ export default async function handler(req, res) {
     }
     if (route.startsWith('demands/') && method === 'PATCH') return send(res, 200, await updateDemand(route.split('/')[1], await body(req)));
 
+    if (route === 'events' && method === 'POST') {
+      const b = await body(req), title = clean(b.title, 180), eventDate = clean(b.eventDate, 10), eventTime = clean(b.eventTime, 5);
+      if (!title || !/^\\d{4}-\\d{2}-\\d{2}$/.test(eventDate)) return send(res, 400, { error: 'Informe o nome e uma data válida para o evento.' });
+      if (eventTime && !/^([01]\\d|2[0-3]):[0-5]\\d$/.test(eventTime)) return send(res, 400, { error: 'Informe um horário válido.' });
+      const at = new Date(`${eventDate}T${eventTime || '00:00'}:00-03:00`).toISOString();
+      const raw_data = { kind: 'calendar_event', title, eventDate, eventTime, location: clean(b.location, 220) };
+      const { data, error } = await supabase.from('crm_events').insert({ id: id(), type: title, demand_id: null, message: clean(b.message, 3000), at, raw_data }).select('*').single();
+      if (error) throw error;
+      return send(res, 201, mapEvent(data));
+    }
+    if (route === 'events' && method === 'PATCH') {
+      const eventId = clean(new URL(req.url, 'https://crm.invalid').searchParams.get('id'), 100);
+      if (!eventId) return send(res, 400, { error: 'Identificador do evento não informado.' });
+      const { data: old, error: oldError } = await supabase.from('crm_events').select('*').eq('id', eventId).maybeSingle();
+      if (oldError) throw oldError;
+      if (!old || old.raw_data?.kind !== 'calendar_event') return send(res, 404, { error: 'Evento não encontrado.' });
+      const b = await body(req), title = clean(b.title, 180), eventDate = clean(b.eventDate, 10), eventTime = clean(b.eventTime, 5);
+      if (!title || !/^\\d{4}-\\d{2}-\\d{2}$/.test(eventDate)) return send(res, 400, { error: 'Informe o nome e uma data válida para o evento.' });
+      if (eventTime && !/^([01]\\d|2[0-3]):[0-5]\\d$/.test(eventTime)) return send(res, 400, { error: 'Informe um horário válido.' });
+      const at = new Date(`${eventDate}T${eventTime || '00:00'}:00-03:00`).toISOString();
+      const raw_data = { ...(old.raw_data || {}), kind: 'calendar_event', title, eventDate, eventTime, location: clean(b.location, 220) };
+      const { data, error } = await supabase.from('crm_events').update({ type: title, message: clean(b.message, 3000), at, raw_data }).eq('id', eventId).select('*').single();
+      if (error) throw error;
+      return send(res, 200, mapEvent(data));
+    }
+    if (route === 'events' && method === 'DELETE') {
+      const eventId = clean(new URL(req.url, 'https://crm.invalid').searchParams.get('id'), 100);
+      if (!eventId) return send(res, 400, { error: 'Identificador do evento não informado.' });
+      const { data: old, error: oldError } = await supabase.from('crm_events').select('id,raw_data').eq('id', eventId).maybeSingle();
+      if (oldError) throw oldError;
+      if (!old || old.raw_data?.kind !== 'calendar_event') return send(res, 404, { error: 'Evento não encontrado.' });
+      const { error } = await supabase.from('crm_events').delete().eq('id', eventId);
+      if (error) throw error;
+      return send(res, 200, { ok: true });
+    }
+
     if (route === 'users' || route.startsWith('users/')) {
       const admin = await requireAdmin(req, res); if (!admin) return;
       if (route === 'users' && method === 'GET') {
