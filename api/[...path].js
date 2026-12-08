@@ -289,6 +289,12 @@ export default async function handler(req, res) {
       const c = await updateClient(route.split('/')[1], await body(req)); return send(res, 200, c);
     }
     if (route === 'demands' && method === 'POST') return send(res, 201, await createDemand(await body(req)));
+    // Atualização via /api/demands?id=UUID: evita falha 404 de rotas dinâmicas no deploy.
+    if (route === 'demands' && method === 'PATCH') {
+      const demandId = clean(new URL(req.url, 'https://crm.invalid').searchParams.get('id'), 100);
+      if (!demandId) return send(res, 400, { error: 'Identificador da demanda não informado.' });
+      return send(res, 200, await updateDemand(demandId, await body(req)));
+    }
     if (route.startsWith('demands/') && method === 'PATCH') return send(res, 200, await updateDemand(route.split('/')[1], await body(req)));
 
     if (route === 'users' || route.startsWith('users/')) {

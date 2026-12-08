@@ -52,7 +52,10 @@
 </form></div>
 </section>
 </div></main></div>
-<div id="modal"  class="hidden" style="position:fixed;inset:0;background:#0b1b2e88;display:grid;place-items:center;padding:16px;z-index:5"><div class="panel" style="width:min(680px,100%);max-height:92vh;overflow:auto"><div style="display:flex;justify-content:space-between;align-items:center"><h3 id="modalTitle">Cadastro</h3><button class="btn secondary" onclick="closeModal()">Fechar</button></div><form id="modalForm"><div id="modalFields" class="formgrid"></div><div class="actions"><button type="button" class="btn secondary" onclick="closeModal()">Cancelar</button><button class="btn">Salvar</button></div><p id="modalError" style="color:#b42318"></p></form></div></div>
+<div id="modal"  class="hidden" style="position:fixed;inset:0;background:#0b1b2e88;display:grid;place-items:center;padding:16px;z-index:5"><div class="panel" style="width:min(680px,100%);max-height:92vh;overflow:auto"><div style="display:flex;justify-content:space-between;align-items:center"><h3 id="modalTitle">Cadastro</h3><button class="btn secondary" onclick="closeModal()">Fechar</button></div><form id="modalForm"><div id="modalFields" class="formgrid"></div><div class="actions" style="display:flex!important;visibility:visible!important;opacity:1!important;position:sticky;bottom:0;background:#fff;padding:12px 0;z-index:2">
+<button type="button" class="btn secondary" onclick="closeModal()">Fechar</button>
+<button type="submit" class="btn">Salvar alterações</button>
+</div><p id="modalError" style="color:#b42318"></p></form></div></div>
 <script>
 let DATA={clients:[],demands:[],events:[]};let CURRENT_USER=null;const $=id=>document.getElementById(id);const statuses=['Aberta','Em análise','Encaminhada','Em andamento','Aguardando retorno','Concluída','Cancelada'];const priorities=['Baixa','Média','Alta','Urgente'];
 async function api(url, opts = {}) {
@@ -177,14 +180,7 @@ function editDemand(demandId){
  ${field('ecigaTicket','Chamado eCiga',d.ecigaTicket)}
  ${field('protocol','Protocolo oficial',d.protocol)}
  <div class="full"><label>Descrição da solicitação *</label><textarea class="field" name="description" rows="4" required>${esc(d.description||'')}</textarea></div>`,
- async b=>{await api('/api/demands/'+demandId,{method:'PATCH',body:JSON.stringify(b)})});
- // Garante que a ação de gravação esteja visível no formulário de edição.
- const saveButton=$('modalForm').querySelector('button[type="submit"], .actions button.btn:not(.secondary)');
- if(saveButton){saveButton.type='submit';saveButton.textContent='Salvar alterações';saveButton.style.display='inline-flex';saveButton.disabled=false;}
- const actions=$('modalForm').querySelector('.actions');
- if(actions){actions.style.display='flex';actions.style.justifyContent='flex-end';actions.style.gap='10px';}
- const cancelButton=$('modalForm').querySelector('button[onclick="closeModal()"]');
- if(cancelButton){cancelButton.textContent='Cancelar';cancelButton.style.display='inline-flex';}
+ async b=>{await api('/api/demands?id='+encodeURIComponent(demandId),{method:'PATCH',body:JSON.stringify(b)})});
 }
 async function updateDemand(id,key,value){try{await api('/api/demands/'+id,{method:'PATCH',body:JSON.stringify({[key]:value})});await refresh()}catch(e){alert(e.message)}}
 function csv(rows,filename){const text='\ufeff'+rows.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(';')).join('\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:'text/csv;charset=utf-8'}));a.download=filename;a.click();URL.revokeObjectURL(a.href)}function exportClients(){csv([['Nome','Telefone','Email','Endereço','Nº','Bairro','CEP','Instituição ou Organização Social','Cadastro'],...DATA.clients.map(c=>[c.name,c.phone,c.email,c.address,c.addressNumber,c.neighborhood,c.cep,c.institution,date(c.createdAt)])],'clientes-niteroi.csv')}function exportDemands(){csv([['Número interno','Cliente','Telefone','Assunto da solicitação','Descrição','Local da ocorrência','Número do local','Bairro da ocorrência','Chamado COLAB Nº','Chamado eCiga','Órgão ou Departamento Solicitante','Órgão responsável','Protocolo oficial','Prioridade','Status','Abertura'],...DATA.demands.map(d=>[d.number,client(d.clientId).name,client(d.clientId).phone,d.category,d.description,d.location,d.locationNumber,d.neighborhood,d.colabTicket,d.ecigaTicket,d.requestingDepartment,d.department,d.protocol,d.priority,d.status,date(d.createdAt)])],'demandas-niteroi.csv')}function copyPublic(){navigator.clipboard.writeText(location.origin+'/cadastro').then(()=>alert('Endereço copiado.')).catch(()=>alert(location.origin+'/cadastro'))}
